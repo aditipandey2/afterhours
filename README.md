@@ -3,68 +3,67 @@
 The social autopilot for the real world.
 
 ## MVP
-AfterHours helps users discover activities, join events, meet people, and continue those connections through communities and chat.
+AfterHours helps people discover activities, join experiences, meet people, and continue those connections through communities and chat.
 
 ## Stack
 - Mobile: Expo + React Native + TypeScript
 - Backend: Node.js + Express + TypeScript
 - Database: PostgreSQL
 - API: REST
-- Authentication: JWT (initial scaffold)
+- Authentication: signed bearer tokens
 - Package manager: npm
 
-## Repository
-- `frontend/` mobile application
-- `backend/` REST API
-- `database/` SQL migrations/schema
-- `docs/` product and technical documentation
-
-## Development
-### Prerequisites
-- Node.js 22 or newer (required for the built-in `node:sqlite` database)
+## Prerequisites
+- Node.js 22+
+- PostgreSQL 15+
 - npm
-- Expo Go or a simulator/emulator for the mobile app
+- Expo Go or a simulator/emulator
 
-### Backend
+## Database setup
+Create a local PostgreSQL database:
+
+```sql
+CREATE DATABASE afterhours;
+```
+
+Copy `backend/.env.example` to `backend/.env` and set:
+- `DATABASE_URL` to your PostgreSQL connection string
+- `JWT_SECRET` to a unique random secret of at least 32 characters
+- `CORS_ORIGIN` to the frontend development origins, comma-separated
+
+Run migrations from the backend directory:
+
 ```bash
 cd backend
 npm install
-cp .env.example .env
+npm run db:migrate
 npm run dev
 ```
 
-The API starts at `http://localhost:4000`. The SQLite database and seed data are created automatically at `database/afterhours.sqlite`.
+The migration runner is safe to rerun. It records applied migration filenames in `schema_migrations`. The API does not create or seed a local database automatically.
 
-Verify the backend:
-```bash
-curl http://localhost:4000/api/health
-curl http://localhost:4000/api/events
-```
+## API
+- `GET /api/health` — database connectivity
+- `POST /api/auth/register` — create an account
+- `POST /api/auth/login` — sign in
+- `GET /api/auth/me` — authenticated account
+- `GET /api/profile/me` — profile and interests
+- `PATCH /api/profile/me` — update profile fields
+- `GET /api/profile/interests` — available interests
+- `PUT /api/profile/me/interests` — replace selected interests
+- `GET /api/events` — discover upcoming experiences
+- `GET /api/events/:id` — event details and attendees
+- `POST /api/events` — create an event (host is automatically joined)
+- `POST /api/events/:id/join` — join or enter the waitlist
+- `DELETE /api/events/:id/membership` — leave and promote the next waitlisted member
 
-Demo login:
-```bash
-curl -X POST http://localhost:4000/api/auth/login -H "Content-Type: application/json" -d "{\"email\":\"aisha@afterhours.local\",\"password\":\"demo1234\"}"
-```
+Authenticated endpoints require `Authorization: Bearer <token>`.
 
-### Frontend
-```bash
-cd frontend
-npm install
-cp .env.example .env
-npm start
-```
-
-Set `EXPO_PUBLIC_API_URL` in `frontend/.env` to the backend URL reachable from your device/emulator.
-
+## Mobile API URL
+Set `EXPO_PUBLIC_API_URL` in `frontend/.env` to a URL reachable from the device:
 - Android emulator: `http://10.0.2.2:4000/api`
 - iOS simulator/web: `http://localhost:4000/api`
-- Physical device: `http://<your-computer-LAN-IP>:4000/api`
+- Physical device: `http://<computer-LAN-IP>:4000/api`
 
-The backend is also reachable from a physical device when `CORS_ORIGIN=*` and the computer firewall allows port 4000.
-
-### Production-style build check
-```bash
-cd backend
-npm run build
-npm start
-```
+## Production notes
+Use managed PostgreSQL, TLS, a strong secret manager, restricted CORS origins, HTTPS, backups, monitoring, and a deployment-specific health check. Do not use demo credentials or wildcard CORS in production.

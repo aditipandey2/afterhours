@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { openDatabase } from '../db';
+import { query } from '../db';
+import { route } from '../http';
 
 export const healthRouter = Router();
-
-healthRouter.get('/', (_req, res) => {
-  openDatabase();
-  res.json({ status: 'ok', database: 'connected' });
-});
+healthRouter.get('/', route(async (_req,res) => {
+  await query('SELECT 1');
+  res.json({ status:'ok', database:'postgresql' });
+}));
