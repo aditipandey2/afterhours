@@ -20,18 +20,13 @@ AfterHours helps people discover activities, join experiences, meet people, and 
 - Expo Go or a simulator/emulator
 
 ## Database setup
-Create a local PostgreSQL database:
+Create the database once:
 
 ```sql
 CREATE DATABASE afterhours;
 ```
 
-Copy `backend/.env.example` to `backend/.env` and set:
-- `DATABASE_URL` to your PostgreSQL connection string
-- `JWT_SECRET` to a unique random secret of at least 32 characters
-- `CORS_ORIGIN` to the frontend development origins, comma-separated
-
-Run migrations from the backend directory:
+Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` and a unique `JWT_SECRET` of at least 32 characters. Then:
 
 ```bash
 cd backend
@@ -40,30 +35,31 @@ npm run db:migrate
 npm run dev
 ```
 
-The migration runner is safe to rerun. It records applied migration filenames in `schema_migrations`. The API does not create or seed a local database automatically.
+Migrations are applied in filename order and recorded in `schema_migrations`. The API will fail fast if PostgreSQL is unreachable or required secrets are missing.
 
-## API
-- `GET /api/health` — database connectivity
-- `POST /api/auth/register` — create an account
-- `POST /api/auth/login` — sign in
-- `GET /api/auth/me` — authenticated account
-- `GET /api/profile/me` — profile and interests
-- `PATCH /api/profile/me` — update profile fields
-- `GET /api/profile/interests` — available interests
-- `PUT /api/profile/me/interests` — replace selected interests
-- `GET /api/events` — discover upcoming experiences
-- `GET /api/events/:id` — event details and attendees
-- `POST /api/events` — create an event (host is automatically joined)
-- `POST /api/events/:id/join` — join or enter the waitlist
-- `DELETE /api/events/:id/membership` — leave and promote the next waitlisted member
+## Mobile
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm start
+```
 
-Authenticated endpoints require `Authorization: Bearer <token>`.
-
-## Mobile API URL
-Set `EXPO_PUBLIC_API_URL` in `frontend/.env` to a URL reachable from the device:
+Set `EXPO_PUBLIC_API_URL` to the API URL reachable from your device:
 - Android emulator: `http://10.0.2.2:4000/api`
 - iOS simulator/web: `http://localhost:4000/api`
 - Physical device: `http://<computer-LAN-IP>:4000/api`
 
-## Production notes
-Use managed PostgreSQL, TLS, a strong secret manager, restricted CORS origins, HTTPS, backups, monitoring, and a deployment-specific health check. Do not use demo credentials or wildcard CORS in production.
+## Implemented API
+- Auth: register, login, current user
+- Profile: read/update profile, list interests, replace interests
+- Events: list/search/filter, details and attendee list, create, join/waitlist, leave/promote, complete, submit post-event feedback and mutual meet-again requests
+- Social: browse/create/join/leave communities, event/community messages, connections, notifications/read state
+- Health: PostgreSQL connectivity
+
+Authenticated endpoints require `Authorization: Bearer <token>`. Social endpoints are under `/api/social`.
+
+## Important
+The old SQLite demo database has been removed from version control. No automatic import is performed; start with a clean PostgreSQL database. Never commit `.env`, production secrets, or database files.
+
+For production, use managed PostgreSQL, TLS, backups, restricted CORS, HTTPS, monitoring, rate limiting, and a secret manager. This branch still requires automated test coverage and deployment-specific verification before public release.
